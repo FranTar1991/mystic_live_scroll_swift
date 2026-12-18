@@ -1,0 +1,10 @@
+{
+  "name": "mystic-tiktok-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless TikTok LIVE WebCast + EulerStream bridge worker for Mystic Live Scroll (Swift)",
+  "dependencies": {
+    "tiktok-live-connector": "^2.5.0"
+  }
+}

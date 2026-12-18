@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1100" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="paper" x1="0" y1="0" x2="1" y2=".15"><stop stop-color="#80512a"/><stop offset=".055" stop-color="#c69b5d"/><stop offset=".16" stop-color="#ead6a4"/><stop offset=".48" stop-color="#f4e5bd"/><stop offset=".78" stop-color="#e5cc98"/><stop offset=".94" stop-color="#bd8d50"/><stop offset="1" stop-color="#6a411f"/></linearGradient>
+ <radialGradient id="stain"><stop stop-color="#70401e" stop-opacity=".32"/><stop offset="1" stop-color="#80552b" stop-opacity="0"/></radialGradient>
+ <linearGradient id="fold" x1="0" x2="1"><stop stop-color="#573315" stop-opacity=".5"/><stop offset=".25" stop-color="#fff4d1" stop-opacity=".28"/><stop offset=".55" stop-color="#70451f" stop-opacity=".16"/><stop offset="1" stop-color="#fff0c4" stop-opacity=".22"/></linearGradient>
+ <filter id="edge"><feTurbulence baseFrequency=".018" numOctaves="2" seed="12"/><feDisplacementMap in="SourceGraphic" scale="8"/></filter>
+</defs>
+<path d="M47 12 Q125 1 205 13 Q300 4 390 12 Q520 0 610 14 Q730 3 850 16 Q882 35 870 110 L882 245 Q869 330 879 430 L868 550 Q884 670 870 770 L881 900 Q872 1025 840 1081 Q750 1094 660 1080 Q545 1098 445 1083 Q325 1098 230 1082 Q115 1095 62 1078 Q23 1044 34 950 L20 825 Q34 720 20 610 Q34 500 22 390 Q35 280 22 170 Q15 55 47 12Z" fill="url(#paper)" stroke="#57351c" stroke-width="17" filter="url(#edge)"/>
+ <path d="M55 38 Q170 24 260 39 Q430 24 560 40 Q720 26 844 43" fill="none" stroke="#fff0c8" stroke-opacity=".45" stroke-width="9"/>
+ <ellipse cx="170" cy="220" rx="190" ry="230" fill="url(#stain)"/><ellipse cx="740" cy="850" rx="210" ry="270" fill="url(#stain)"/>
+ <path d="M85 180 Q120 260 82 345 M815 180 Q780 280 822 365 M70 730 Q120 800 82 910 M830 700 Q780 800 825 930" fill="none" stroke="#79502b" stroke-opacity=".25" stroke-width="12"/>
+ <path d="M90 410 Q250 380 430 425 T810 408 M75 690 Q260 720 450 685 T830 700" fill="none" stroke="url(#fold)" stroke-width="26" opacity=".5"/>
+ <path d="M110 100 Q180 75 240 105 M670 101 Q745 72 800 108 M100 1000 Q180 1032 250 1001 M660 1000 Q745 1034 810 997" fill="none" stroke="#70451f" stroke-opacity=".45" stroke-width="4"/>
+ <g fill="#70451f" opacity=".24"><circle cx="100" cy="300" r="5"/><circle cx="785" cy="260" r="4"/><circle cx="125" cy="840" r="6"/><circle cx="790" cy="900" r="5"/><circle cx="450" cy="90" r="3"/><circle cx="490" cy="1010" r="4"/></g>
+</svg>

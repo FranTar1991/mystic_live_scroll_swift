@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+build/
+node_modules/
+.DS_Store
+*.xcuserstate
+DerivedData/
+.env
+.env.*
