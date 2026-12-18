@@ -75,6 +75,38 @@ struct BattleCombatAndAiTests {
         #expect(combat.bombs.count == 12)
     }
 
+    @Test func offScreenPlayersBeyondVisibleSpritesStillEarnStarterPoints() {
+        let store = BattleTeamStore(randomUnitFn: { 0.1 }, nowFn: { 10_000 })
+        let combat = BattleCombatSimulation(randomUnitFn: { 0.2 })
+
+        // Add 18 Red players (only top 14 get visible sprites) + 1 Blue opponent
+        for i in 1...18 {
+            store.upsertJoiner(id: "r\(i)", username: "Red\(i)", landed: true, nowMs: 10_000)
+            _ = store.switchTeam(id: "r\(i)", targetTeam: .red, ignorePause: true, nowMs: 10_000)
+        }
+        store.upsertJoiner(id: "b1", username: "Blue1", landed: true, nowMs: 10_000)
+        _ = store.switchTeam(id: "b1", targetTeam: .blue, ignorePause: true, nowMs: 10_000)
+
+        // Advance combat for ~3 seconds so every active player fires multiple shots
+        for stepIdx in 0..<80 {
+            _ = combat.step(dtSec: 0.04, isPaused: false, teamStore: store, nowMs: 10_000 + Int64(stepIdx) * 40)
+        }
+
+        // Only 14 Red sprites are rendered on screen, plus 1 Blue sprite = 15 total
+        let visibleRedIds = Set(combat.soldiers.filter { $0.team == .red }.map(\.id))
+        #expect(visibleRedIds.count <= 14)
+
+        // Off-screen players (#15..#18) must STILL have earned starter points (> 0)
+        let allRed = store.getVisibleTeamEntries(.red, nowMs: 13_200)
+        #expect(allRed.count == 18)
+        for hiddenId in ["r15", "r16", "r17", "r18"] {
+            let entry = allRed.first { $0.id == hiddenId }
+            #expect(entry != nil)
+            #expect((entry?.starterPointsEarned ?? 0) > 0)
+            #expect((entry?.points ?? 0) > 0)
+        }
+    }
+
     @Test func battleJoinBalancesTeamsAndSyncsAiDefender() {
         let engine = LiveScrollEngine(nowMs: 1_000)
         engine.setBattleMode(true, nowMs: 1_000)

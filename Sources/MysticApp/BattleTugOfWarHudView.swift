@@ -80,12 +80,13 @@ struct BattleTugOfWarHudView<TimerView: View>: View {
 
             // Animated Plasma Tug-of-War Bar
             ZStack {
-                TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: isPaused)) { timeline in
+                TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: isPaused)) { timeline in
                     let t = timeline.date.timeIntervalSinceReferenceDate
                     Canvas { context, size in
                         drawEnergyBar(context: &context, size: size, time: t, redFrac: redFraction)
                     }
                 }
+                .drawingGroup()
                 .clipShape(CyberBevelShape(cut: 5))
                 .overlay(
                     CyberBevelShape(cut: 5)

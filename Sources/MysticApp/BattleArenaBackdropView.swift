@@ -84,14 +84,15 @@ struct BattleArenaBackdropView: View {
             }
             .allowsHitTesting(false)
 
-            // 4. Lightweight 24fps animated cyber grid, frontline pulse & rising faction embers
-            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: isPaused)) { timeline in
+            // 4. Lightweight 15fps animated cyber grid, frontline pulse & rising faction embers
+            TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: isPaused)) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { context, size in
                     drawCyberWarGrid(context: &context, size: size, time: t, redFrac: clampedRed)
                     drawRisingEmbers(context: &context, size: size, time: t)
                 }
             }
+            .drawingGroup()
             .allowsHitTesting(false)
 
             // 5. Final Push golden voltage border glow

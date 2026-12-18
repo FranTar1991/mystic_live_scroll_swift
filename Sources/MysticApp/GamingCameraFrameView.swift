@@ -77,7 +77,6 @@ struct GamingCameraFrameView<Content: View>: View {
 
         let innerShape = CyberBevelShape(cut: max(6, outerCut - innerInset))
         let outerShape = CyberBevelShape(cut: outerCut)
-        let animateHud = cameraActive
 
         ZStack {
             // Dark cyber housing behind the inset viewport
@@ -104,23 +103,12 @@ struct GamingCameraFrameView<Content: View>: View {
                     )
                 }
 
-                // Scoped lightweight TimelineView ONLY for live HUD telemetry
-                if animateHud || showHudBadge {
-                    TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: !animateHud)) { timeline in
-                        let t = timeline.date.timeIntervalSinceReferenceDate
-                        let pulse = animateHud ? (0.5 + 0.5 * sin(t * 3.4)) : 0.5
-
-                        ZStack {
-                            if showHudBadge {
-                                hudOverlay(
-                                    primaryColor: primaryColor,
-                                    secondaryColor: secondaryColor,
-                                    pulse: pulse,
-                                    time: t
-                                )
-                            }
-                        }
-                    }
+                // Static GPU-friendly live HUD overlay (avoids rebuilding AppKit Menu/buttons on a TimelineView)
+                if showHudBadge {
+                    hudOverlay(
+                        primaryColor: primaryColor,
+                        secondaryColor: secondaryColor
+                    )
                 }
 
                 // Diagonal cyber sheen during expand/collapse transitions
@@ -323,18 +311,17 @@ struct GamingCameraFrameView<Content: View>: View {
 
     private func hudOverlay(
         primaryColor: Color,
-        secondaryColor: Color,
-        pulse: Double,
-        time: TimeInterval
+        secondaryColor: Color
     ) -> some View {
-        VStack {
+        let barHeights: [CGFloat] = cameraActive ? [6, 10, 8, 11] : [4, 4, 4, 4]
+        return VStack {
             HStack {
                 // Top-left live/standby pill
                 HStack(spacing: 5) {
                     Circle()
                         .fill(cameraActive ? Color(hex: 0x39FF88) : primaryColor)
                         .frame(width: 6, height: 6)
-                        .opacity(cameraActive ? (0.45 + 0.55 * pulse) : 0.75)
+                        .opacity(cameraActive ? 0.95 : 0.72)
                         .shadow(
                             color: (cameraActive ? Color(hex: 0x39FF88) : primaryColor).opacity(0.95),
                             radius: 4
@@ -358,15 +345,12 @@ struct GamingCameraFrameView<Content: View>: View {
 
                 Spacer()
 
-                // Top-right mini animated cyber equalizer / signal pips
+                // Top-right mini cyber signal pips
                 HStack(spacing: 2.5) {
                     ForEach(0..<4, id: \.self) { idx in
-                        let wave = cameraActive
-                            ? (0.42 + 0.58 * abs(sin(time * 4.5 + Double(idx) * 0.95)))
-                            : 0.35
                         RoundedRectangle(cornerRadius: 1)
                             .fill(idx.isMultiple(of: 2) ? primaryColor : secondaryColor)
-                            .frame(width: 2.5, height: 4 + 7 * wave)
+                            .frame(width: 2.5, height: barHeights[idx])
                             .shadow(color: primaryColor.opacity(0.7), radius: 2.5)
                     }
                 }

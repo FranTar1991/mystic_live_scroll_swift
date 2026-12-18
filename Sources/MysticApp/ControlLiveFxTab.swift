@@ -170,7 +170,8 @@ struct ControlLiveFxTabView: View {
                     filterPreset: store.cameraFilterPreset,
                     filterIntensity: store.cameraFilterIntensity,
                     zoom: store.cameraZoom,
-                    mirrored: store.cameraMirrored
+                    mirrored: store.cameraMirrored,
+                    preferredFPS: 15
                 )
             }
             .frame(height: 260)

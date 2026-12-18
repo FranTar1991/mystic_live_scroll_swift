@@ -569,12 +569,13 @@ public final class MysticAppStore {
         combatBox.cancel()
         combatBox.task = Task { @MainActor [weak self] in
             var lastTickNs = DispatchTime.now().uptimeNanoseconds
+            var lastMetricsSyncMs: Int64 = 0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(16))
+                try? await Task.sleep(for: .milliseconds(33))
                 guard !Task.isCancelled, let self, self.battleModeActive else { break }
 
                 let nowNs = DispatchTime.now().uptimeNanoseconds
-                let dtSec = Double(nowNs - lastTickNs) / 1_000_000_000.0
+                let dtSec = min(0.1, Double(nowNs - lastTickNs) / 1_000_000_000.0)
                 lastTickNs = nowNs
                 let nowMs = self.currentNowMs()
 
@@ -618,7 +619,10 @@ public final class MysticAppStore {
                 }
 
                 self.combatFrameTick &+= 1
-                self.syncBattleMetricsOnly(nowMs: nowMs)
+                if !cues.isEmpty || (nowMs - lastMetricsSyncMs) >= 250 {
+                    lastMetricsSyncMs = nowMs
+                    self.syncBattleMetricsOnly(nowMs: nowMs)
+                }
             }
         }
     }
@@ -823,11 +827,16 @@ public final class MysticAppStore {
     func syncBattleMetricsOnly(nowMs: Int64) {
         guard battleModeActive else { return }
         engine.battleAi.sync(teamStore: engine.battleStore, nowMs: nowMs)
-        redTeam = engine.battleStore.getVisibleTeamEntries(.red, nowMs: nowMs)
-        blueTeam = engine.battleStore.getVisibleTeamEntries(.blue, nowMs: nowMs)
+        let nextRed = engine.battleStore.getVisibleTeamEntries(.red, nowMs: nowMs)
+        let nextBlue = engine.battleStore.getVisibleTeamEntries(.blue, nowMs: nowMs)
         let banked = engine.battleStore.getBankedTugPoints()
-        redTotalPoints = redTeam.reduce(0) { $0 + $1.tugPoints } + banked.red
-        blueTotalPoints = blueTeam.reduce(0) { $0 + $1.tugPoints } + banked.blue
+        let nextRedPts = nextRed.reduce(0) { $0 + $1.tugPoints } + banked.red
+        let nextBluePts = nextBlue.reduce(0) { $0 + $1.tugPoints } + banked.blue
+
+        if redTeam != nextRed { redTeam = nextRed }
+        if blueTeam != nextBlue { blueTeam = nextBlue }
+        if redTotalPoints != nextRedPts { redTotalPoints = nextRedPts }
+        if blueTotalPoints != nextBluePts { blueTotalPoints = nextBluePts }
     }
 
     func syncSnapshot(nowMs: Int64) {

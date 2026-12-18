@@ -41,14 +41,16 @@ struct CameraPreviewView: NSViewRepresentable {
     var filterIntensity: Double = 1.0
     var zoom: Double = 1.0
     var mirrored: Bool = true
+    var preferredFPS: Int = 24
 
     func makeNSView(context: Context) -> CameraViewportHostView {
-        let view = CameraViewportHostView(session: session, frameBufferBox: frameBufferBox)
+        let view = CameraViewportHostView(session: session, frameBufferBox: frameBufferBox, preferredFPS: preferredFPS)
         view.updatePresentation(
             filterPreset: filterPreset,
             filterIntensity: filterIntensity,
             zoom: zoom,
-            mirrored: mirrored
+            mirrored: mirrored,
+            preferredFPS: preferredFPS
         )
         return view
     }
@@ -59,7 +61,8 @@ struct CameraPreviewView: NSViewRepresentable {
             filterPreset: filterPreset,
             filterIntensity: filterIntensity,
             zoom: zoom,
-            mirrored: mirrored
+            mirrored: mirrored,
+            preferredFPS: preferredFPS
         )
     }
 
@@ -87,7 +90,7 @@ struct CameraPreviewView: NSViewRepresentable {
         private var lastMirrored: Bool?
         private var lastDrawableSize: CGSize = .zero
 
-        init(session: AVCaptureSession, frameBufferBox: CameraFrameBufferBox) {
+        init(session: AVCaptureSession, frameBufferBox: CameraFrameBufferBox, preferredFPS: Int = 30) {
             self.frameBufferBox = frameBufferBox
             super.init(frame: .zero)
             wantsLayer = true
@@ -102,7 +105,7 @@ struct CameraPreviewView: NSViewRepresentable {
                 mtk.framebufferOnly = false
                 mtk.colorPixelFormat = .bgra8Unorm
                 mtk.clearColor = MTLClearColor(red: 0.02, green: 0.02, blue: 0.04, alpha: 1.0)
-                mtk.preferredFramesPerSecond = 30
+                mtk.preferredFramesPerSecond = max(10, min(30, preferredFPS))
                 mtk.enableSetNeedsDisplay = false
                 mtk.isPaused = false
                 mtk.autoResizeDrawable = true
@@ -153,12 +156,17 @@ struct CameraPreviewView: NSViewRepresentable {
             filterPreset: CameraFilterPreset,
             filterIntensity: Double,
             zoom: Double,
-            mirrored: Bool
+            mirrored: Bool,
+            preferredFPS: Int = 30
         ) {
             currentPreset = filterPreset
             currentIntensity = max(0.0, min(1.5, filterIntensity))
             currentZoom = CGFloat(max(0.5, min(1.5, zoom)))
             currentMirrored = mirrored
+            let clampedFps = max(10, min(30, preferredFPS))
+            if let mtkView, mtkView.preferredFramesPerSecond != clampedFps {
+                mtkView.preferredFramesPerSecond = clampedFps
+            }
             applyFallbackGeometry()
         }
 
@@ -208,11 +216,6 @@ struct CameraPreviewView: NSViewRepresentable {
                 let raw = CIImage(cvImageBuffer: snap.buffer)
                 let srcExtent = raw.extent
                 if srcExtent.width > 2, srcExtent.height > 2 {
-                    let graded = CameraFilterRenderer.apply(
-                        to: raw,
-                        preset: currentPreset,
-                        intensity: currentIntensity
-                    )
                     let aspectFillScale = max(dstSize.width / srcExtent.width, dstSize.height / srcExtent.height)
                     let totalScale = aspectFillScale * currentZoom
                     let sx = (currentMirrored ? -1.0 : 1.0) * totalScale
@@ -222,8 +225,14 @@ struct CameraPreviewView: NSViewRepresentable {
                         .concatenating(CGAffineTransform(scaleX: sx, y: sy))
                         .concatenating(CGAffineTransform(translationX: dstSize.width * 0.5, y: dstSize.height * 0.5))
 
-                    let transformed = graded.transformed(by: transform)
-                    finalImage = transformed.composited(over: darkBg).cropped(to: dstRect)
+                    // Downscale & crop to the actual viewport size BEFORE running multi-pass CoreImage filters.
+                    let fitted = raw.transformed(by: transform).cropped(to: dstRect)
+                    let graded = CameraFilterRenderer.apply(
+                        to: fitted,
+                        preset: currentPreset,
+                        intensity: currentIntensity
+                    )
+                    finalImage = graded.composited(over: darkBg).cropped(to: dstRect)
                 } else {
                     finalImage = darkBg
                 }

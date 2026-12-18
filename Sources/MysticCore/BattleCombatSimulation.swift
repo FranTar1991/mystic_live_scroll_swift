@@ -336,23 +336,42 @@ public final class BattleCombatSimulation {
 
         var cues: [CombatSoundCue] = []
         let transformed = transformedOwnerIds
+        let visibleById = Dictionary(uniqueKeysWithValues: soldiers.map { ($0.id, $0) })
+        let allActiveEntries = redEntries + blueEntries
 
-        // 1. Automatic soldier firing (initializes nextShotAt cleanly on first frame)
-        for soldier in soldiers where !soldier.isBot && !soldier.isKnockedDown && !transformed.contains(soldier.id) {
+        // 1. Automatic firing & starter points for ALL active team members (including off-screen
+        // players beyond the 14 visible sprites). Uses precomputed `entry.isFiring` / `entry.ammo`
+        // for O(N) performance and skips off-screen players once their starter points are complete.
+        for entry in allActiveEntries where !entry.isBot {
+            let userId = entry.id
+            let visibleSoldier = visibleById[userId]
+            let needsStarterPoints = !entry.hasInteracted && entry.ammo > 0
+            guard visibleSoldier != nil || needsStarterPoints else {
+                nextShotAtSecByUser.removeValue(forKey: userId)
+                continue
+            }
+
+            let isKnocked = (knockdownUntilSecByUser[userId] ?? 0) > elapsedSec
+            if isKnocked || transformed.contains(userId) || !entry.isFiring {
+                nextShotAtSecByUser.removeValue(forKey: userId)
+                continue
+            }
+
             let nextAt: Double
-            if let existing = nextShotAtSecByUser[soldier.id] {
+            if let existing = nextShotAtSecByUser[userId] {
                 nextAt = existing
             } else {
                 let initial = elapsedSec + randomUnitFn() * 0.22
-                nextShotAtSecByUser[soldier.id] = initial
+                nextShotAtSecByUser[userId] = initial
                 nextAt = initial
             }
 
             if elapsedSec >= nextAt {
-                nextShotAtSecByUser[soldier.id] = elapsedSec + Self.shotIntervalSec * (0.9 + randomUnitFn() * 0.2)
-                if let shot = teamStore.consumeVisualShot(userId: soldier.id, nowMs: nowMs) {
-                    spawnTracerBullet(from: soldier)
-                    firingVisualUntilSecByUser[soldier.id] = elapsedSec + 0.34
+                nextShotAtSecByUser[userId] = elapsedSec + Self.shotIntervalSec * (0.9 + randomUnitFn() * 0.2)
+                if let shot = teamStore.consumeVisualShot(userId: userId, nowMs: nowMs),
+                   let visibleSoldier {
+                    spawnTracerBullet(from: visibleSoldier)
+                    firingVisualUntilSecByUser[userId] = elapsedSec + 0.34
                     cues.append(.bulletShot(team: shot.team))
                 }
             }

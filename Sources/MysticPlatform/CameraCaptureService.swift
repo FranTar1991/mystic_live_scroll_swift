@@ -337,9 +337,8 @@ public final class CameraCaptureService: CameraCaptureManaging {
 
                     let videoOutput = AVCaptureVideoDataOutput()
                     videoOutput.alwaysDiscardsLateVideoFrames = true
-                    videoOutput.videoSettings = [
-                        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
-                    ]
+                    // Leave videoSettings empty so Continuity Camera delivers native 420v IOSurface
+                    // frames straight to CoreImage on the GPU (avoiding CMIOBaseUnits CPU YUV->BGRA conversion).
                     videoOutput.setSampleBufferDelegate(sampleProcessor, queue: videoDataQueue)
                     guard session.canAddOutput(videoOutput) else {
                         session.commitConfiguration()
